@@ -243,7 +243,7 @@ def test_new_page_in_a_folder():
     assert window.session.path == HOME / "Untitled 2.md"
 
 
-def test_wastebasket():
+def test_trash():
     window.trash(HOME / "Untitled 2.md", "Untitled 2")
     assert not (HOME / "Untitled 2.md").exists() and window.session.is_draft
     window.trash(HOME / "missing.md", "missing")

@@ -80,7 +80,7 @@ class Window(Adw.ApplicationWindow):
                 ("replace", lambda: self.find_bar.show(replace=True), ["<Control>h"]),
                 ("find-next", self.find_bar.next, ["<Control>g", "F3"]),
                 ("find-previous", self.find_bar.previous, ["<Control><Shift>g", "<Shift>F3"]),
-                ("search", self._search, ["<Control><Shift>f", "<Control>p"]),
+                ("search", self._search, ["<Control><Shift>f"]),
                 ("library", self._toggle_library, ["F9"]),
                 ("add-folder", self.sidebar.add_folder, []),
                 ("focus", self._toggle_focus, ["<Control>d"]),
@@ -205,11 +205,11 @@ class Window(Adw.ApplicationWindow):
         try:
             Gio.File.new_for_path(str(path)).trash(None)
         except GLib.Error as error:
-            self.toast(f"Could not move “{name}” to the wastebasket: {error.message}")
+            self.toast(f"Could not move “{name}” to the trash: {error.message}")
             return
         if inside:
             self.session.new()
-        self.toast(f"“{name}” is in the wastebasket")
+        self.toast(f"“{name}” is in the trash")
 
     def _filters(self):
         filters = Gio.ListStore(item_type=Gtk.FileFilter)

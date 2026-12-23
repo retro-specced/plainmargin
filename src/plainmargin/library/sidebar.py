@@ -414,7 +414,7 @@ class Sidebar(Adw.Bin):
             menu.append_section(None, section)
         elif not place.root:
             section = Gio.Menu()
-            section.append("Move to Wastebasket", "place.trash")
+            section.append("Move to Trash", "place.trash")
             menu.append_section(None, section)
         self._menu.set_menu_model(menu)
         _ok, point = expander.compute_point(self, Graphene.Point().init(x, y))
@@ -491,10 +491,10 @@ class Sidebar(Adw.Bin):
         if not place.folder:
             self._desk.trash(place.path, place.label)
             return
-        dialog = Adw.AlertDialog(heading=f"Move “{place.label}” to the Wastebasket?",
+        dialog = Adw.AlertDialog(heading=f"Move “{place.label}” to the Trash?",
                                  body="Everything inside the folder goes with it.")
         dialog.add_response("cancel", "Cancel")
-        dialog.add_response("ok", "Move to Wastebasket")
+        dialog.add_response("ok", "Move to Trash")
         dialog.set_response_appearance("ok", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_close_response("cancel")
         dialog.connect("response", lambda _, response: response == "ok" and self._desk.trash(
