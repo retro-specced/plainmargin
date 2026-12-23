@@ -4,10 +4,11 @@ import tempfile
 from pathlib import Path
 
 from helpers import run, settle, wait
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, Gdk, Graphene, Gtk
 
 from plainmargin.core import paths
 from plainmargin.core.session import Session
+from plainmargin.editor.markdown import LABELS
 from plainmargin.editor.page import Page
 
 Adw.init()
@@ -157,6 +158,28 @@ def test_layout_and_labels():
     view.margin_labels = False
     settle()
     assert not view._show_labels and view.get_left_margin() < wide
+
+
+def test_labels_are_repainted_in_full():
+    """Pixels outside the area GTK knows about stay behind when a label goes away."""
+    view = page("one")
+    for size in (12, 15, 17, 18, 22, 27, 32):
+        view.text_size = size
+        settle(0.02)
+        for label in ("Now", *LABELS.values()):
+            for colour in ("accent", "mark", "dim"):
+                snapshot = Gtk.Snapshot()
+                snapshot.translate(Graphene.Point().init(0, 60))
+                view._draw_label(snapshot, label, 0, colour)
+                node = snapshot.to_node()
+                known = node.get_bounds()
+                top, bottom = known.get_y(), known.get_y() + known.get_height()
+                texture = WINDOW.get_renderer().render_texture(node, Graphene.Rect().init(0, 0, 1000, 200))
+                data, stride = Gdk.TextureDownloader.new(texture).download_bytes()
+                rows = [n for n in range(200) if any(data.get_data()[n * stride:(n + 1) * stride])]
+                assert top - 1 < rows[0] and rows[-1] + 1 < bottom + 1, (label, size, colour)
+                # and there is room to spare around the letters themselves
+                assert len(rows) >= view._labels[label].get_pixel_size()[1] + 4
 
 
 def test_find_and_replace():

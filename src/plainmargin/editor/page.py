@@ -5,8 +5,8 @@ from gi.repository import Adw, Gdk, GLib, GObject, Graphene, Gtk, GtkSource, Pan
 from .. import RESOURCE
 from . import edits, markdown, sentences
 
-LIGHT = {"ink": "#1b1b1f", "mark": "#66666f", "dim": "#a0a0a8", "accent": "#c81e2d", "rule": "#e2e2e6"}
-DARK = {"ink": "#e8e6e3", "mark": "#a0a0aa", "dim": "#5d5d67", "accent": "#ff6670", "rule": "#33333a"}
+LIGHT = {"paper": "#ffffff", "ink": "#1b1b1f", "mark": "#66666f", "dim": "#a0a0a8", "accent": "#c81e2d", "rule": "#e2e2e6"}
+DARK = {"paper": "#17171a", "ink": "#e8e6e3", "mark": "#a0a0aa", "dim": "#5d5d67", "accent": "#ff6670", "rule": "#33333a"}
 GAP = 18  # between the margin line and the text
 LABELS = 96  # room for a label beside the line
 EDGE = 24
@@ -232,7 +232,7 @@ class Page(GtkSource.View):
             font = Pango.FontDescription("IBM Plex Sans")
             font.set_absolute_size(max(12, round(self.text_size * 0.76)) * Pango.SCALE)
             layout.set_font_description(font)
-        width, _height = layout.get_pixel_size()
+        width, height = layout.get_pixel_size()
         place = self.get_iter_location(self._at(line))
         body = self.get_pango_context().get_metrics(None)
         baseline = place.y + (place.height - (body.get_ascent() + body.get_descent()) / Pango.SCALE) / 2 \
@@ -240,6 +240,13 @@ class Page(GtkSource.View):
         snapshot.save()
         snapshot.translate(Graphene.Point().init(self.get_left_margin() - GAP - 18 - width,
                                                  round(baseline - layout.get_baseline() / Pango.SCALE)))
+        # GTK repaints only the area it thinks has changed, and letters can reach
+        # a pixel beyond the area it works out for them. Paper behind the label
+        # makes that area large enough. Its size depends on the colour, so that a
+        # label which only changes colour is repainted in full as well.
+        spare = 2 + ("accent", "mark", "dim").index(colour)
+        snapshot.append_color(_rgba(self.colours["paper"]), Graphene.Rect().init(
+            -spare, -spare, width + 2 * spare, height + 2 * spare))
         snapshot.append_layout(layout, _rgba(self.colours[colour]))
         snapshot.restore()
 
