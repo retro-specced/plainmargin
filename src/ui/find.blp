@@ -14,11 +14,12 @@ template $PlainmarginFindBar: Gtk.Revealer {
       Gtk.SearchEntry entry {
         placeholder-text: "Find";
         hexpand: true;
-        width-chars: 26;
+        width-chars: 10;
+        max-width-chars: 26;
       }
 
       Gtk.Label found {
-        width-chars: 9;
+        width-chars: 8;
         styles ["dimmed", "numeric"]
       }
 
@@ -50,6 +51,7 @@ template $PlainmarginFindBar: Gtk.Revealer {
 
       Gtk.Entry replacement {
         placeholder-text: "Replace with";
+        width-chars: 8;
         hexpand: true;
       }
 

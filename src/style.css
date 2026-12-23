@@ -16,6 +16,14 @@ headerbar.quiet { opacity: 0; }
 .footer .status { transition: opacity 250ms ease; }
 .footer.quiet .status { opacity: 0; }
 
+.library-search { margin: 2px 10px 6px; }
+listview.library { background: none; }
+listview.library > row { padding: 0 6px; min-height: 34px; border-radius: 7px; }
+listview.library .root { font-weight: 600; font-size: 0.9em; opacity: 0.75; }
+listview.library > row:selected { font-weight: 600; }
+listview.results > row { padding: 6px 10px; margin-bottom: 2px; }
+listview.library .detail { opacity: 0.7; font-weight: 400; }
+
 /* Text fades out under the title bar instead of meeting a line. */
 scrolledwindow.desk > undershoot.top { box-shadow: none; background: linear-gradient(to bottom, var(--view-bg-color), transparent 28px); }
 scrolledwindow.desk > undershoot.bottom { box-shadow: none; background: linear-gradient(to top, var(--view-bg-color), transparent 28px); }

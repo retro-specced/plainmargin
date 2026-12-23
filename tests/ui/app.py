@@ -122,6 +122,147 @@ def test_moving_between_documents():
     assert not window.open_path(FOLDER / "missing.md") and window.session.path == FILE
 
 
+def shown():
+    model = window.sidebar._model
+    return [model.get_item(n).get_item().label for n in range(model.get_n_items())]
+
+
+def row(label):
+    model = window.sidebar._model
+    return next(model.get_item(n) for n in range(model.get_n_items()) if model.get_item(n).get_item().label == label)
+
+
+def selected():
+    item = window.sidebar._selection.get_selected_item()
+    return item and item.get_item().label
+
+
+HOME = Path(tempfile.mkdtemp()) / "Harbour stories"
+
+
+def test_library_lists_folders_and_drafts():
+    (HOME / "Older").mkdir(parents=True)
+    for name, text in (("The Last Ferry", STORY), ("Moorings", "# Moorings\n\nEleven, and one more.\n"),
+                       ("A Lamp for Ines", "# A Lamp for Ines\n\n## The east lamp\n\nIt went out twice.\n"),
+                       ("Older/Page 10", "ten"), ("Older/Page 9", "nine")):
+        (HOME / f"{name}.md").write_text(text)
+    (HOME / "photo.png").write_text("")
+    window.activate_action("win.library")
+    settle(0.3)
+    window.sidebar.include(HOME)
+    wait(lambda: "Moorings" in shown())
+    assert shown() == ["Drafts", "A loose thought", "Harbour stories", "Older", "A Lamp for Ines", "Moorings",
+                       "The Last Ferry"], shown()
+    row("Older").set_expanded(True)
+    wait(lambda: "Page 10" in shown())
+    assert shown()[4:6] == ["Page 9", "Page 10"]
+    row("Older").set_expanded(False)
+    window.sidebar.emit("open-file", str(HOME / "The Last Ferry.md"), -1, -1)
+    wait(lambda: selected() == "The Last Ferry")
+    for theme in ("light", "dark"):
+        settings.set_string("appearance", theme)
+        settle(0.4)
+        picture(window, SHOTS / f"8-library-{theme}.png")
+    settings.set_string("appearance", "light")
+
+
+def test_library_follows_changes_on_disk():
+    for _ in range(20):  # each save makes a file that is gone at once
+        page.buffer.insert_at_cursor("x")
+        assert window.session.flush()
+    for _ in range(20):
+        page.buffer.undo()
+    window.session.flush()
+    settle(0.4)
+    (HOME / "New arrival.md").write_text("hello")
+    wait(lambda: "New arrival" in shown())
+    (HOME / "New arrival.md").unlink()
+    wait(lambda: "New arrival" not in shown())
+    settings.set_string("library-sort", "changed")
+    os.utime(HOME / "Moorings.md", (time.time() + 60,) * 2)
+    settle(0.5)
+    settings.set_string("library-sort", "name")
+    settings.set_string("library-sort", "changed")
+    wait(lambda: "Moorings" in shown())
+    assert shown().index("Moorings") < shown().index("A Lamp for Ines")
+    settings.set_string("library-sort", "name")
+    wait(lambda: "Moorings" in shown())
+
+
+def test_search_opens_the_right_place():
+    window.activate_action("win.search")
+    window.sidebar.search.set_text("east lamp")
+    wait(lambda: window.sidebar.stack.get_visible_child_name() == "results")
+    found = [window.sidebar._found.get_item(n).result for n in range(window.sidebar._found.get_n_items())]
+    assert [f.title for f in found[:1]] == ["The east lamp"] and any(f.title == "The Last Ferry" for f in found), found
+    picture(window, SHOTS / "9-search.png")
+    window.sidebar._open_result(next(n for n, f in enumerate(found) if f.title == "The Last Ferry"))
+    settle(0.3)
+    assert page.buffer.get_text(*page.buffer.get_selection_bounds(), True) == "east lamp"
+    window.sidebar.search.set_text("zzzz")
+    wait(lambda: window.sidebar.stack.get_visible_child_name() == "nothing")
+    window.sidebar.finish()
+    settle(0.2)
+    assert window.sidebar.stack.get_visible_child_name() == "tree" and window.split.get_show_sidebar()
+
+
+def test_search_hides_the_sidebar_again():
+    window.activate_action("win.library")
+    window.activate_action("win.search")
+    assert window.split.get_show_sidebar()
+    window.sidebar.finish()
+    assert not window.split.get_show_sidebar()
+    window.activate_action("win.library")
+
+
+def test_renaming():
+    page.buffer.place_cursor(page.buffer.get_end_iter())
+    page.buffer.insert_at_cursor("Unsaved words.\n")
+    window.rename(HOME / "The Last Ferry.md", HOME / "First Boat.md")
+    assert (HOME / "First Boat.md").read_text().endswith("Unsaved words.\n")
+    assert window.heading.get_title() == "First Boat" and not (HOME / "The Last Ferry.md").exists()
+    window.rename(HOME / "First Boat.md", HOME / "Moorings.md")
+    assert "Eleven" in (HOME / "Moorings.md").read_text() and window.session.path == HOME / "First Boat.md"
+    window.rename(HOME, HOME.with_name("Tales"))
+    assert window.session.path == HOME.with_name("Tales") / "First Boat.md"
+    page.buffer.insert_at_cursor("More.")
+    assert window.session.flush()
+    window.rename(HOME.with_name("Tales"), HOME)
+    settle(0.6)
+    assert window.session.path == HOME / "First Boat.md" and not window.session.is_draft
+    os.rename(HOME / "First Boat.md", HOME / "Second Boat.md")  # by another program
+    wait(lambda: window.session.path == HOME / "Second Boat.md")
+    page.buffer.insert_at_cursor(" Again.")
+    assert window.session.flush() and (HOME / "Second Boat.md").read_text().endswith("More. Again.")
+
+
+def test_new_page_in_a_folder():
+    window.new_page_in(HOME)
+    assert window.session.path == HOME / "Untitled.md" and not window.session.is_draft
+    window.new_page_in(HOME)
+    assert window.session.path == HOME / "Untitled 2.md"
+
+
+def test_wastebasket():
+    window.trash(HOME / "Untitled 2.md", "Untitled 2")
+    assert not (HOME / "Untitled 2.md").exists() and window.session.is_draft
+    window.trash(HOME / "missing.md", "missing")
+    assert window.open_path(HOME / "Second Boat.md")
+    settle(0.6)
+    assert window.session.path == HOME / "Second Boat.md"
+
+
+def test_narrow_window():
+    window.set_default_size(400, 640)
+    settle(0.6)
+    assert window.split.get_collapsed() and window.get_width() == 400, window.get_width()
+    window.split.set_show_sidebar(False)
+    settle(0.5)
+    picture(window, SHOTS / "10-narrow.png")
+    window.set_default_size(1000, 740)
+    settle(0.5)
+
+
 def test_typing_in_a_very_long_document():
     long = FOLDER / "long.md"
     long.write_text("\n\n".join([STORY] * 440))

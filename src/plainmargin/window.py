@@ -6,6 +6,7 @@ from . import APP_ID, RESOURCE, VERSION
 from .core import files, paths, stats
 from .core.session import Session
 from .editor.page import Page
+from .library.sidebar import Sidebar
 from .ui.find import FindBar
 from .ui.preferences import Preferences
 
@@ -17,6 +18,8 @@ DEFAULT_SIZE = 17
 class Window(Adw.ApplicationWindow):
     __gtype_name__ = "PlainmarginWindow"
     toasts = Gtk.Template.Child()
+    split = Gtk.Template.Child()
+    sidebar_place = Gtk.Template.Child()
     header = Gtk.Template.Child()
     heading = Gtk.Template.Child()
     banner = Gtk.Template.Child()
@@ -48,6 +51,12 @@ class Window(Adw.ApplicationWindow):
         self.session.connect("message", lambda _, text: self.toast(text))
         self.page.connect("edited", lambda _: self._count_soon())
         self.page.connect("typed", lambda _: self._quieten(True))
+        self.sidebar = Sidebar(settings, self)
+        self.sidebar_place.set_content(self.sidebar)
+        self.sidebar.connect("open-file", self._on_library_open)
+        self.sidebar.connect("done", lambda _: self._leave_library())
+        self.split.set_show_sidebar(settings.get_boolean("show-library"))
+        self._opened_to_search = False
         self._counting = 0
         self._pointer = None
         motion = Gtk.EventControllerMotion(propagation_phase=Gtk.PropagationPhase.CAPTURE)
@@ -71,6 +80,9 @@ class Window(Adw.ApplicationWindow):
                 ("replace", lambda: self.find_bar.show(replace=True), ["<Control>h"]),
                 ("find-next", self.find_bar.next, ["<Control>g", "F3"]),
                 ("find-previous", self.find_bar.previous, ["<Control><Shift>g", "<Shift>F3"]),
+                ("search", self._search, ["<Control><Shift>f", "<Control>p"]),
+                ("library", self._toggle_library, ["F9"]),
+                ("add-folder", self.sidebar.add_folder, []),
                 ("focus", self._toggle_focus, ["<Control>d"]),
                 ("larger", lambda: self._resize(1), ["<Control>plus", "<Control>equal", "<Control>KP_Add"]),
                 ("smaller", lambda: self._resize(-1), ["<Control>minus", "<Control>KP_Subtract"]),
@@ -84,7 +96,7 @@ class Window(Adw.ApplicationWindow):
             action.connect("activate", lambda _a, _v, run=handler: run())
             self.add_action(action)
             app.set_accels_for_action(f"win.{name}", keys)
-        for key, keys in (("focus-mode", []), ("typewriter", ["<Control>t"])):
+        for key, keys in (("focus-mode", []), ("typewriter", ["<Control>t"]), ("library-sort", [])):
             self.add_action(self.settings.create_action(key))
             app.set_accels_for_action(f"win.{key}", keys)
 
@@ -132,6 +144,73 @@ class Window(Adw.ApplicationWindow):
         if self._leave():
             self.session.new()
 
+    # The library
+
+    def _toggle_library(self):
+        self._opened_to_search = False
+        self.split.set_show_sidebar(not self.split.get_show_sidebar())
+
+    def _search(self):
+        if not self.split.get_show_sidebar():
+            self._opened_to_search = True
+            self.split.set_show_sidebar(True)
+        self.sidebar.start_search()
+
+    def _leave_library(self):
+        """Go back to the page, hiding the sidebar if it was only there for a moment."""
+        if self._opened_to_search or self.split.get_collapsed():
+            self._opened_to_search = False
+            self.split.set_show_sidebar(False)
+        self.page.grab_focus()
+
+    def _on_library_open(self, _sidebar, path, start, end):
+        if self.open_path(Path(path)):
+            if start >= 0:
+                self.page.reveal(start, end)
+            self._leave_library()
+
+    def new_page_in(self, folder: Path):
+        if not self._leave():
+            return
+        number, path = 1, folder / "Untitled.md"
+        while path.exists():
+            number += 1
+            path = folder / f"Untitled {number}.md"
+        try:
+            files.save(path, b"", None)
+            self.session.open(path)
+        except files.FileError as error:
+            self.toast(str(error))
+        self._leave_library()
+
+    def rename(self, old: Path, new: Path):
+        if self.session.is_inside(old) and not self.session.flush():
+            self._leave()
+            return
+        try:  # refuses to replace anything
+            Gio.File.new_for_path(str(old)).move(Gio.File.new_for_path(str(new)),
+                                                 Gio.FileCopyFlags.NO_FALLBACK_FOR_MOVE, None, None, None)
+        except GLib.Error as error:
+            exists = error.matches(Gio.io_error_quark(), Gio.IOErrorEnum.EXISTS)
+            self.toast(f"There is already something called “{new.name}”" if exists
+                       else f"Could not rename “{old.name}”: {error.message}")
+            return
+        self.session.moved(old, new)
+
+    def trash(self, path: Path, name: str):
+        inside = self.session.is_inside(path)
+        if inside and not self.session.flush():
+            self._leave()
+            return
+        try:
+            Gio.File.new_for_path(str(path)).trash(None)
+        except GLib.Error as error:
+            self.toast(f"Could not move “{name}” to the wastebasket: {error.message}")
+            return
+        if inside:
+            self.session.new()
+        self.toast(f"“{name}” is in the wastebasket")
+
     def _filters(self):
         filters = Gio.ListStore(item_type=Gtk.FileFilter)
         for name, patterns in (("Markdown and text", ("md", "markdown", "txt")), ("All files", None)):
@@ -177,8 +256,9 @@ class Window(Adw.ApplicationWindow):
                 self.toast(str(error))
         name = files.suggest_name(self.page.text) if self.session.is_draft else self.session.path.name
         dialog = Gtk.FileDialog(title="Save As", initial_name=name)
-        if not self.session.is_draft:
-            dialog.set_initial_folder(Gio.File.new_for_path(str(self.session.path.parent)))
+        folder = next(iter(self.sidebar.folders), None) if self.session.is_draft else self.session.path.parent
+        if folder and folder.is_dir():
+            dialog.set_initial_folder(Gio.File.new_for_path(str(folder)))
         dialog.save(self, None, chosen)
 
     def _show_versions(self):
@@ -188,6 +268,7 @@ class Window(Adw.ApplicationWindow):
         self.has_document = True
         self.heading.set_title(session.name)
         self.set_title(f"{session.name} – Plainmargin")
+        self.sidebar.show_current(session.path)
         self.banner.set_title(session.locked)
         self.banner.set_revealed(bool(session.locked))
         self._show_count()
@@ -228,6 +309,7 @@ class Window(Adw.ApplicationWindow):
         if self.has_document:
             if self.is_active():
                 self.session.check_soon()
+                self.sidebar.refresh()
             else:
                 self.session.flush()
 
@@ -278,6 +360,8 @@ class Window(Adw.ApplicationWindow):
         if not self._leave():
             return Gdk.EVENT_STOP
         settings, session = self.settings, self.session
+        settings.set_boolean("show-library", self.split.get_show_sidebar() and not self.split.get_collapsed()
+                             and not self._opened_to_search)
         settings.set_boolean("window-maximized", self.is_maximized())
         if not self.is_maximized() and not self.is_fullscreen():
             width, height = self.get_default_size()

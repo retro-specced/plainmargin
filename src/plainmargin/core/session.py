@@ -210,7 +210,25 @@ class Session(GObject.Object):
                 Gio.FileMonitorFlags.WATCH_MOVES, None)
         except GLib.Error:
             return  # the check when the window gets focus still works
-        self._monitor.connect("changed", lambda *_: self.check_soon())
+        self._monitor.connect("changed", self._on_file_event)
+
+    def _on_file_event(self, _monitor, file, other, event):
+        if event == Gio.FileMonitorEvent.RENAMED and other and other.get_path() \
+                and file.get_path() == str(self.path.resolve()) \
+                and self._stamp and files.stamp(Path(other.get_path())) == self._stamp:
+            self.moved(self.path, Path(other.get_path()))  # renamed by another program
+        else:
+            self.check_soon()
+
+    def moved(self, old: Path, new: Path):
+        """Follow the open file when it, or a folder it is in, gets another name."""
+        if self.path == old or old in self.path.parents:
+            self.path = new / self.path.relative_to(old)
+            self._watch()
+            self.emit("opened")
+
+    def is_inside(self, path: Path) -> bool:
+        return self.path == path or path in self.path.parents
 
     def check_soon(self):
         # A short wait, because some programs remove a file and write it again.

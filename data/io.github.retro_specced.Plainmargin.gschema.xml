@@ -20,6 +20,12 @@
       <default>'sentence'</default>
     </key>
     <key name="typewriter" type="b"><default>false</default></key>
+    <key name="show-library" type="b"><default>false</default></key>
+    <key name="library-folders" type="as"><default>[]</default></key>
+    <key name="library-sort" type="s">
+      <choices><choice value="name"/><choice value="changed"/></choices>
+      <default>'name'</default>
+    </key>
     <key name="last-file" type="s"><default>''</default></key>
     <key name="last-position" type="i"><default>0</default></key>
   </schema>

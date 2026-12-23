@@ -1,0 +1,66 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $PlainmarginSidebar: Adw.Bin {
+  child: Gtk.Box {
+    orientation: vertical;
+
+    Gtk.SearchEntry search {
+      placeholder-text: "Search everything";
+      styles ["library-search"]
+    }
+
+    Gtk.Stack stack {
+      vexpand: true;
+
+      Gtk.StackPage {
+        name: "tree";
+        child: Gtk.ScrolledWindow {
+          hscrollbar-policy: never;
+
+          Gtk.ListView tree {
+            single-click-activate: true;
+            accessibility { label: "Library"; }
+            styles ["navigation-sidebar", "library"]
+          }
+        };
+      }
+
+      Gtk.StackPage {
+        name: "results";
+        child: Gtk.ScrolledWindow {
+          hscrollbar-policy: never;
+
+          Gtk.ListView results {
+            single-click-activate: true;
+            accessibility { label: "Search results"; }
+            styles ["navigation-sidebar", "library", "results"]
+          }
+        };
+      }
+
+      Gtk.StackPage {
+        name: "nothing";
+        child: Adw.StatusPage nothing {
+          styles ["compact"]
+        };
+      }
+
+      Gtk.StackPage {
+        name: "empty";
+        child: Adw.StatusPage {
+          title: "No Folders Yet";
+          description: "Add a folder and its Markdown and text files will be listed here.";
+          styles ["compact"]
+
+          child: Gtk.Button {
+            label: "Add Folder…";
+            halign: center;
+            action-name: "win.add-folder";
+            styles ["pill"]
+          };
+        };
+      }
+    }
+  };
+}

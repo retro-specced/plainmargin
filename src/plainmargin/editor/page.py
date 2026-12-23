@@ -9,6 +9,7 @@ LIGHT = {"paper": "#ffffff", "ink": "#1b1b1f", "mark": "#66666f", "dim": "#a0a0a
 DARK = {"paper": "#17171a", "ink": "#e8e6e3", "mark": "#a0a0aa", "dim": "#5d5d67", "accent": "#ff6670", "rule": "#33333a"}
 GAP = 18  # between the margin line and the text
 LABELS = 96  # room for a label beside the line
+NARROWEST = 44  # characters to a line before the labels give up their room
 EDGE = 24
 INDENT = 4
 
@@ -101,6 +102,15 @@ class Page(GtkSource.View):
         self.buffer.place_cursor(self.buffer.get_iter_at_offset(cursor))
         self._settle()
 
+    def reveal(self, start: int, end: int):
+        """Select a place in the text and bring it into view."""
+        at = self.buffer.get_iter_at_offset
+        self._following = True
+        self.buffer.select_range(at(end), at(start))
+        if not self.typewriter:
+            # Waits for the layout, which decides where the place is.
+            GLib.idle_add(lambda: self.scroll_to_mark(self.buffer.get_insert(), 0, True, 0, 0.3) and False)
+
     def replace_text(self, text: str):
         """Take in a newer version of the same document, keeping the cursor near its place."""
         cursor = self.buffer.props.cursor_position
@@ -184,9 +194,11 @@ class Page(GtkSource.View):
 
     def do_size_allocate(self, width, height, baseline):
         layout = self.create_pango_layout("0" * 20)
-        column = round(self.line_width * layout.get_size()[0] / 20 / Pango.SCALE)
-        self._show_labels = self.margin_labels and width >= column + LABELS + GAP + 2 * EDGE
+        letter = layout.get_size()[0] / 20 / Pango.SCALE
+        room = width - LABELS - GAP - 2 * EDGE
+        self._show_labels = self.margin_labels and room >= min(self.line_width, NARROWEST) * letter
         beside = GAP + (LABELS if self._show_labels else 0)
+        column = min(round(self.line_width * letter), max(1, width - beside - 2 * EDGE))
         left = max(EDGE, (width - column - beside) // 2) + beside
         right = max(EDGE, width - left - column)
         top, bottom = (height // 2, height // 2) if self.typewriter else (54, 120)
