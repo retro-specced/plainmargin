@@ -1,4 +1,4 @@
-project('plainmargin', version: '0.1.0', meson_version: '>= 1.1')
+project('plainmargin', version: '0.2.0', meson_version: '>= 1.1')
 
 app_id = 'io.github.retro_specced.Plainmargin'
 gnome = import('gnome')

@@ -46,6 +46,11 @@ assert window.open_path(FILE)
 window.page.buffer.insert(window.page.buffer.get_end_iter(), "\nAnd one more line.\n")
 wait(lambda: "one more line" in FILE.read_text())
 print("saves by itself: True")
+wait(lambda: window.spelling)
+window.page.buffer.insert(window.page.buffer.get_end_iter(), "\nThis is wrogn. The end.\n")
+wait(lambda: window.page.buffer.get_iter_at_offset(window.page.text.index("wrogn") + 1).has_tag(
+    window.spelling.adapter.get_tag()))
+print("checks spelling: True, in", window.spelling.adapter.get_language())
 window.show_preview(True)
 wait(lambda: window.preview._ready)
 done = []

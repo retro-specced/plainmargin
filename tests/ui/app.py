@@ -72,6 +72,16 @@ def test_writing():
     settings.set_string("appearance", "light")
 
 
+def test_spelling_is_ready():
+    from plainmargin.editor import spelling
+    assert bool(window.spelling) == bool(spelling.Spelling)
+    if window.spelling:
+        page.buffer.insert(page.buffer.get_end_iter(), "\nThe tide was unusualy quiet, and she definately heard it.\n")
+        settle(0.6)
+        picture(window, SHOTS / "13-spelling.png")
+        page.buffer.undo()
+
+
 def test_labels_off_and_narrow():
     settings.set_boolean("margin-labels", False)
     settle(0.3)

@@ -14,15 +14,15 @@
   <launchable type="desktop-id">io.github.retro_specced.Plainmargin.desktop</launchable>
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/retro-specced/plainmargin/v0.1.0/docs/library.png</image>
+      <image>https://raw.githubusercontent.com/retro-specced/plainmargin/v0.2.0/docs/library.png</image>
       <caption>The page beside the library</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/retro-specced/plainmargin/v0.1.0/docs/focus.png</image>
+      <image>https://raw.githubusercontent.com/retro-specced/plainmargin/v0.2.0/docs/focus.png</image>
       <caption>Focus Mode keeps one sentence bright</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/retro-specced/plainmargin/v0.1.0/docs/preview.png</image>
+      <image>https://raw.githubusercontent.com/retro-specced/plainmargin/v0.2.0/docs/preview.png</image>
       <caption>The preview scrolls with the page</caption>
     </screenshot>
   </screenshots>
@@ -31,6 +31,11 @@
   <url type="vcs-browser">https://github.com/retro-specced/plainmargin</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.0" date="2026-12-24">
+      <description>
+        <p>Checks spelling as you write, with suggestions in the right-click menu.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-24"/>
   </releases>
 </component>

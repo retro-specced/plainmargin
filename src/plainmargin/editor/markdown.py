@@ -15,6 +15,9 @@ LABELS = {"h1": "Title", "h2": "Section", "h3": "Heading", "list": "List", "task
 HEADINGS = ("h1", "h2", "h3", "h4", "h5", "h6")
 # Longer lines are left plain, so a strange file cannot freeze the editor.
 LONGEST_STYLED = 20_000
+# Styles that are not spell checked. An "aside" looks like a mark. Ordinary marks
+# are not in here, because a checker skips a word that touches one of these.
+NOT_WORDS = frozenset(("code", "address", "aside"))
 
 _BREAK = re.compile("\r\n|[\n\r\u2029]")
 _HEADING = re.compile(r" {0,3}(#{1,6})(?:[ \t]+|$)")
@@ -113,7 +116,7 @@ def spans(line: str, kind: str) -> list[tuple[int, int, str]]:
         return []
     whole = len(line)
     if kind in ("code", "fence", "front", "rule"):
-        return [(0, whole, "code" if kind == "code" else "mark")]
+        return [(0, whole, "code" if kind == "code" else "aside")]
     start = prefix(line, kind)
     found = [(0, start, "bullet" if kind in ("ul", "ol", "task") else "mark")] if start else []
     if kind in HEADINGS:
@@ -148,12 +151,12 @@ def _inline(line: str, start: int, found: list):
     if "](" in text:
         for match in list(_LINK.finditer(text)):
             found += [(match.start(), match.start(1), "mark"), (*match.span(1), "link"),
-                      (match.end(1), match.end(), "mark")]
+                      (match.end(1), match.end(1) + 2, "mark"), (match.end(1) + 2, match.end(), "aside")]
             hide(match.start(), match.start(1))
             hide(match.end(1), match.end())
     if "://" in text:
         for match in list(_ADDRESS.finditer(text)):
-            found.append((*match.span(), "link"))
+            found.append((*match.span(), "address"))
             hide(*match.span())
     for pattern, style in _PAIRS:
         for match in list(pattern.finditer(text)):

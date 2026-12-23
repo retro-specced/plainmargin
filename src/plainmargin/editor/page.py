@@ -25,6 +25,7 @@ class Page(GtkSource.View):
     __gsignals__ = {
         "edited": (GObject.SignalFlags.RUN_FIRST, None, ()),
         "typed": (GObject.SignalFlags.RUN_FIRST, None, ()),
+        "menu-wanted": (GObject.SignalFlags.RUN_FIRST, None, ()),
     }
     line_width = GObject.Property(type=int, default=64)
     text_size = GObject.Property(type=int, default=17)
@@ -55,7 +56,11 @@ class Page(GtkSource.View):
             "heading": make(None, weight=Pango.Weight.SEMIBOLD), "strong": make(None, weight=Pango.Weight.SEMIBOLD),
             "em": make(None, style=Pango.Style.ITALIC), "strike": make(None, strikethrough=True),
             "code": make(None), "link": make(None, underline=Pango.Underline.SINGLE),
-            "done": make(None, strikethrough=True), "mark": make(None), "bullet": make(None)}
+            "address": make(None, underline=Pango.Underline.SINGLE),
+            "done": make(None, strikethrough=True), "mark": make(None), "aside": make(None),
+            "bullet": make(None)}
+        # Spell checkers look for this name.
+        self._unchecked = make("gtksourceview:context-classes:no-spell-check")
         self._dim = make(None)  # made last, so it wins over the others
         self._font = Gtk.CssProvider()
         Gtk.StyleContext.add_provider_for_display(self.get_display(), self._font,
@@ -84,8 +89,20 @@ class Page(GtkSource.View):
         keys.connect("key-pressed", self._on_key)
         self.add_controller(keys)
         click = Gtk.GestureClick(button=0, propagation_phase=Gtk.PropagationPhase.CAPTURE)
-        click.connect("pressed", lambda *_: setattr(self, "_following", False))
+        click.connect("pressed", self._on_click)
         self.add_controller(click)
+
+    def _on_click(self, gesture, _times, x, y):
+        self._following = False
+        if gesture.get_current_button() == Gdk.BUTTON_SECONDARY:
+            # The menu is about the word under the pointer, so the cursor goes there,
+            # unless the click is on a selection.
+            place = self.get_iter_at_location(*self.window_to_buffer_coords(
+                Gtk.TextWindowType.WIDGET, int(x), int(y)))[1]
+            selected = self.buffer.get_selection_bounds()
+            if not selected or not place.in_range(*selected):
+                self.buffer.place_cursor(place)
+            self.emit("menu-wanted")
 
     # Text
 
@@ -169,18 +186,22 @@ class Page(GtkSource.View):
     def _restyle(self, line: int):
         start, end = self._at(line), self._line_end(line)
         end.forward_char()
-        for tag in self._tags.values():
+        for tag in (*self._tags.values(), self._unchecked):
             self.buffer.remove_tag(tag, start, end)
         for begin, finish, style in markdown.spans(self.lines[line], self.kinds[line]):
             if finish > begin:
-                self.buffer.apply_tag(self._tags[style], self._at(line, begin), self._at(line, finish))
+                begin, finish = self._at(line, begin), self._at(line, finish)
+                self.buffer.apply_tag(self._tags[style], begin, finish)
+                if style in markdown.NOT_WORDS:
+                    self.buffer.apply_tag(self._unchecked, begin, finish)
 
     def _set_colours(self):
         self.colours = DARK if self._style.get_dark() else LIGHT
-        for name, colour in (("mark", "mark"), ("bullet", "accent"), ("done", "mark"), ("code", "ink"),
-                             ("link", "ink")):
+        for name, colour in (("mark", "mark"), ("aside", "mark"), ("bullet", "accent"), ("done", "mark"), ("code", "ink"),
+                             ("link", "ink"), ("address", "ink")):
             self._tags[name].props.foreground_rgba = _rgba(self.colours[colour])
-        self._tags["link"].props.underline_rgba = _rgba(self.colours["dim"])
+        for name in ("link", "address"):
+            self._tags[name].props.underline_rgba = _rgba(self.colours["dim"])
         self._dim.props.foreground_rgba = _rgba(self.colours["dim"])
         # The library only takes this colour from a scheme of its own.
         scheme = self._schemes.get_scheme(f"plainmargin-match-{'dark' if self._style.get_dark() else 'light'}")

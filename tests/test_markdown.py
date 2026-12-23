@@ -10,7 +10,7 @@ def kinds(text):
 
 
 def styled(line, kind="p"):
-    return {(line[a:b], style) for a, b, style in spans(line, kind) if style not in ("mark", "bullet")}
+    return {(line[a:b], style) for a, b, style in spans(line, kind) if style not in ("mark", "aside", "bullet")}
 
 
 @pytest.mark.parametrize("line, kind", [
@@ -47,7 +47,7 @@ def test_inline_styles():
 
 def test_links():
     assert styled("see [the *site*](https://a.b/c_d_e) now") == {("the *site*", "link"), ("site", "em")}
-    assert styled("https://a.b/x_y_z") == {("https://a.b/x_y_z", "link")}
+    assert styled("https://a.b/x_y_z") == {("https://a.b/x_y_z", "address")}
 
 
 def test_spans_stay_inside_the_line():

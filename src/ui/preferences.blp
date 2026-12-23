@@ -36,5 +36,20 @@ template $PlainmarginPreferences: Adw.PreferencesDialog {
         subtitle: "Keep the line you are writing in the middle of the window";
       }
     }
+
+    Adw.PreferencesGroup spelling_group {
+      title: "Spelling";
+
+      Adw.SwitchRow spell_check {
+        title: "Check Spelling";
+        subtitle: "Right-click a marked word for suggestions";
+      }
+
+      Adw.ComboRow spell_language {
+        title: "Language";
+        enable-search: true;
+        expression: expr item as <Gtk.StringObject>.string;
+      }
+    }
   }
 }

@@ -77,6 +77,14 @@ class Window(Adw.ApplicationWindow):
         self.connect("notify::is-active", self._on_active)
         self._add_actions(app)
         self.page.grab_focus()
+        self.spelling = None
+        GLib.idle_add(self._start_spelling, priority=GLib.PRIORITY_LOW)  # once the window is up
+
+    def _start_spelling(self):
+        from .editor import spelling
+        if spelling.Spelling:
+            self.spelling = spelling.SpellCheck(self.page, self.settings)
+        return GLib.SOURCE_REMOVE
 
     def _add_actions(self, app):
         page = self.page
@@ -114,7 +122,8 @@ class Window(Adw.ApplicationWindow):
         self._preview_action.connect("change-state", lambda _, value: self.show_preview(value.unpack()))
         self.add_action(self._preview_action)
         app.set_accels_for_action("win.preview", ["<Control>r"])
-        for key, keys in (("focus-mode", []), ("typewriter", ["<Control>t"]), ("library-sort", [])):
+        for key, keys in (("focus-mode", []), ("typewriter", ["<Control>t"]), ("library-sort", []),
+                          ("spell-check", ["F7"])):
             self.add_action(self.settings.create_action(key))
             app.set_accels_for_action(f"win.{key}", keys)
 

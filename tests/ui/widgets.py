@@ -4,10 +4,11 @@ import tempfile
 from pathlib import Path
 
 from helpers import run, settle, wait
-from gi.repository import Adw, Gdk, Graphene, Gtk
+from gi.repository import Adw, Gdk, GLib, GObject, Graphene, Gtk
 
 from plainmargin.core import paths
 from plainmargin.core.session import Session
+from plainmargin.editor import spelling
 from plainmargin.editor.markdown import LABELS
 from plainmargin.editor.page import Page
 
@@ -195,6 +196,95 @@ def test_find_and_replace():
     assert view.replace_all("x") == 2 and view.text == "x dog cow dog x"
     view.buffer.undo()
     assert view.text == "cat dog cow dog cat"
+
+
+def marked(view, check):
+    """The words shown as misspelled."""
+    tag, place, found = check.adapter.get_tag(), view.buffer.get_start_iter(), []
+    while place.has_tag(tag) or place.forward_to_tag_toggle(tag):
+        start = place.copy()
+        place.forward_to_tag_toggle(tag)
+        found.append(view.buffer.get_text(start, place, True))
+    return found
+
+
+class Settings(GObject.Object):
+    """Stands in for the saved settings."""
+    __gsignals__ = {"changed": (GObject.SignalFlags.RUN_FIRST | GObject.SignalFlags.DETAILED, None, (str,))}
+
+    def __init__(self, **values):
+        super().__init__()
+        self.values = {"spell-check": True, "spell-language": "en_GB", **values}
+
+    def get(self, key):
+        return self.values[key]
+
+    get_string = get_boolean = get
+
+    def set(self, key, value):
+        if self.values[key] != value:
+            self.values[key] = value
+            self.emit(f"changed::{key}", key)
+
+    set_string = set_boolean = set
+
+
+def test_spelling():
+    if not spelling.Spelling:
+        print("     skipped, libspelling is not installed")
+        return
+    text = ("---\ntitel: x\n---\n\n# A hedding\n\nThe colour is wrogn, `wrogn` and https://wrogn.example/xyzzq.\n\n"
+            "[a linkk](https://exmaple.org/qwrt) **bolld** _slannt_ wrd`x`\n\n```\nzzqx wrogn\n```\n\nend")
+    settings, view = Settings(), page(text)
+    view.buffer.place_cursor(view.buffer.get_end_iter())
+    check = spelling.SpellCheck(view, settings)
+    wait(lambda: marked(view, check))
+    settle(0.3)
+    assert marked(view, check) == ["hedding", "wrogn", "linkk", "bolld", "slannt", "wrd"], marked(view, check)
+    settings.set("spell-language", "en_US")
+    wait(lambda: "colour" in marked(view, check))
+    check.adapter.set_language("en_GB")
+    assert settings.values["spell-language"] == "en_GB"
+    settings.set("spell-check", False)
+    settle(0.2)
+    assert marked(view, check) == []
+    settings.set("spell-check", True)
+    wait(lambda: "wrogn" in marked(view, check))
+    # code that stops being code is checked, and the other way round
+    fence = view.text.index("```\nzzqx")
+    at = view.buffer.get_iter_at_offset
+    view.buffer.delete(at(fence), at(fence + 4))
+    wait(lambda: "zzqx" in marked(view, check))
+    view.buffer.insert(at(fence), "```\n")
+    wait(lambda: "zzqx" not in marked(view, check))
+
+
+def test_spelling_suggestions():
+    if not spelling.Spelling:
+        return
+    view = page("We recieve it. ")
+    check = spelling.SpellCheck(view, Settings())
+    view.buffer.place_cursor(view.buffer.get_iter_at_offset(5))
+    settle(0.3)
+    view.emit("menu-wanted")
+    settle(0.2)
+    offered = []
+
+    def walk(menu):
+        for n in range(menu.get_n_items()):
+            target = menu.get_item_attribute_value(n, "target", None)
+            action = menu.get_item_attribute_value(n, "action", None)
+            if action and action.unpack() == "spelling.correct":
+                offered.append(target.unpack())
+            for kind in ("section", "submenu"):
+                if inner := menu.get_item_link(n, kind):
+                    walk(inner)
+    walk(view.get_extra_menu())
+    assert "receive" in offered, offered
+    view.activate_action("spelling.correct", GLib.Variant("s", "receive"))
+    assert view.text == "We receive it. "
+    view.buffer.undo()
+    assert view.text == "We recieve it. "
 
 
 def session(data=None):

@@ -1,5 +1,5 @@
 Name:           plainmargin
-Version:        0.1.0
+Version:        0.2.0
 Release:        1%{?dist}
 Summary:        A quiet place to write in Markdown
 License:        GPL-3.0-or-later
@@ -23,6 +23,7 @@ BuildRequires:  appstream
 Requires:       gtk4 >= 4.18
 Requires:       libadwaita >= 1.8
 Requires:       gtksourceview5
+Requires:       libspelling
 Requires:       webkitgtk6.0
 Requires:       hicolor-icon-theme
 Requires:       python3-gobject
@@ -30,6 +31,8 @@ Requires:       python3-markdown-it-py
 Requires:       python3-mdit-py-plugins
 Requires:       ibm-plex-mono-fonts
 Requires:       ibm-plex-sans-fonts
+# Spelling uses any dictionary that is installed. This is only a start.
+Recommends:     hunspell-en
 
 %description
 Plainmargin is a writing app for plain text and Markdown. The page shows what
@@ -63,5 +66,8 @@ you go. Focus Mode keeps one sentence or paragraph bright and fades the rest.
 %{_datadir}/icons/hicolor/*/apps/io.github.retro_specced.Plainmargin*.svg
 
 %changelog
+* Thu Dec 24 2026 Gerald Castillo - 0.2.0-1
+- Check spelling, with suggestions in the right-click menu
+
 * Thu Dec 24 2026 Gerald Castillo - 0.1.0-1
 - First version

@@ -20,6 +20,11 @@
       <default>'sentence'</default>
     </key>
     <key name="typewriter" type="b"><default>false</default></key>
+    <key name="spell-check" type="b"><default>true</default></key>
+    <key name="spell-language" type="s">
+      <default>''</default>
+      <summary>Language code such as en_GB. Empty means the computer's own language.</summary>
+    </key>
     <key name="show-library" type="b"><default>false</default></key>
     <key name="library-folders" type="as"><default>[]</default></key>
     <key name="library-sort" type="s">

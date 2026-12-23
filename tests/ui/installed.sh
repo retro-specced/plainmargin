@@ -1,6 +1,6 @@
 #!/bin/sh
 # Install a built package on a clean Fedora, in a container, and try it there.
-#   tests/ui/installed.sh dist/plainmargin-0.1.0-1.fc45.noarch.rpm
+#   tests/ui/installed.sh dist/plainmargin-0.2.0-1.fc45.noarch.rpm
 # Nothing on this computer is changed, and other containers are left alone. The
 # image is kept so that another try is quick: docker rmi plainmargin-test
 set -eu
@@ -15,8 +15,8 @@ COPY plainmargin.rpm /work/
 RUN --mount=type=cache,target=/var/cache/libdnf5 dnf -y --setopt=keepcache=1 install /work/plainmargin.rpm && rpm -V plainmargin
 # Before anything else is installed, so that a missing dependency shows.
 RUN python3 -c "import gi, markdown_it, mdit_py_plugins; [gi.require_version(*v) for v in \
-  (('Gtk', '4.0'), ('Adw', '1'), ('GtkSource', '5'), ('WebKit', '6.0'))]; \
-  from gi.repository import Adw, Gtk, GtkSource, WebKit"
+  (('Gtk', '4.0'), ('Adw', '1'), ('GtkSource', '5'), ('WebKit', '6.0'), ('Spelling', '1'))]; \
+  from gi.repository import Adw, Gtk, GtkSource, Spelling, WebKit"
 RUN --mount=type=cache,target=/var/cache/libdnf5 dnf -y --setopt=keepcache=1 install weston dbus-daemon
 RUN useradd -m writer
 USER writer
