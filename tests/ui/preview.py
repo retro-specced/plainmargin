@@ -175,6 +175,36 @@ def test_narrow_window_shows_one_at_a_time():
     assert window.scroller.get_visible()
 
 
+def test_pdf_survives_tidying_up():
+    """Python must not throw the hidden view away before the PDF is ready."""
+    import gc
+
+    from plainmargin.preview import view
+    made = []
+    for _ in range(3):
+        view.make_pdf("<p>words</p>", lambda data, error: made.append((data or b"")[:5] or error))
+    wait(lambda: gc.collect() and False or len(made) == 3, 20)
+    assert made == [b"%PDF-"] * 3 and not view._printing, made
+
+
+def test_pdf_in_other_languages():
+    made = subprocess.run([sys.executable, "-c", f'''
+import sys
+sys.path.insert(0, {str(ROOT / "src")!r})
+import gi
+gi.require_version("Gtk", "4.0")
+from gi.repository import GLib, Gtk
+Gtk.init()
+from plainmargin.preview.view import make_pdf
+made = []
+make_pdf("<p>words</p>", lambda data, error: made.append((data or b"")[:5] or error))
+while not made:
+    GLib.MainContext.default().iteration(True)
+print(made[0], flush=True)
+'''], env=dict(os.environ, LC_ALL="de_DE.UTF-8", LANGUAGE="de"), capture_output=True, text=True, timeout=30)
+    assert "%PDF-" in made.stdout, made.stdout + made.stderr
+
+
 def test_typing_in_a_very_long_document():
     open_page("very long.md", "\n\n".join([STORY] * 440))
     if not window.preview_place.get_visible():

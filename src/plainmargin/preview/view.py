@@ -11,6 +11,8 @@ from gi.repository import Gio, GLib, GObject, Gtk, WebKit
 
 from . import render
 
+_printing = set()  # Python would otherwise tidy a view away while it is at work
+PATIENCE = 60  # seconds before giving up on a PDF
 _WORLD = "plainmargin"  # the app's own scripts, apart from anything in the page
 _FILL = "document.body.innerHTML = body;"
 # Lines up a place in the text with the same place on the page.
@@ -141,19 +143,22 @@ def make_pdf(html: str, done):
     folder = tempfile.TemporaryDirectory(prefix="plainmargin-")
     target = Path(folder.name) / "page.pdf"
     state = {"finished": False}
+    _printing.add(view)
 
     def finish(data=None, error=""):
         if not state["finished"]:
             state["finished"] = True
+            GLib.source_remove(state["patience"])
             folder.cleanup()
             view.try_close()
+            _printing.discard(view)
             done(data, error)
 
     def on_loaded(_view, event):
         if event != WebKit.LoadEvent.FINISHED or "printing" in state:
             return
         settings = Gtk.PrintSettings()
-        settings.set_printer("Print to File")
+        settings.set_printer(GLib.dgettext("gtk40", "Print to File"))  # GTK translates its name
         settings.set(Gtk.PRINT_SETTINGS_OUTPUT_URI, target.as_uri())
         settings.set(Gtk.PRINT_SETTINGS_OUTPUT_FILE_FORMAT, "pdf")
         paper = Gtk.PageSetup()
@@ -177,4 +182,10 @@ def make_pdf(html: str, done):
         and decision.get_navigation_action().get_request().get_uri() != "about:blank"
         and (decision.ignore() or True)))
     view.connect("web-process-terminated", lambda *_: finish(error="the page could not be drawn"))
+
+    def give_up():
+        state["patience"] = GLib.idle_add(lambda: GLib.SOURCE_REMOVE)  # this one is ending by itself
+        finish(error="it took too long")
+        return GLib.SOURCE_REMOVE
+    state["patience"] = GLib.timeout_add_seconds(PATIENCE, give_up)
     view.load_html(html, "about:blank")
