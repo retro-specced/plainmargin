@@ -1,3 +1,5 @@
+<img src="data/icons/io.github.retro_specced.Plainmargin.svg" width="96" alt="">
+
 # Plainmargin
 
 A quiet place to write in Markdown on Linux.
@@ -5,6 +7,12 @@ A quiet place to write in Markdown on Linux.
 Plainmargin shows what you wrote and little else. A thin margin beside the text names titles, lists and quotes as you go, and Focus Mode keeps one sentence or paragraph bright while the rest fades.
 
 > **Early version.** Everything below works, but it has not been released yet.
+
+![The page with the library open. Titles, quotes and lists are named in the margin.](docs/library.png)
+
+| Focus Mode | Preview |
+|---|---|
+| ![One sentence is bright and the rest is faded](docs/focus.png) | ![The page beside its preview](docs/preview.png) |
 
 ## What it does
 

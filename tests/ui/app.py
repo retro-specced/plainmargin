@@ -162,6 +162,8 @@ def test_library_lists_folders_and_drafts():
     for theme in ("light", "dark"):
         settings.set_string("appearance", theme)
         settle(0.4)
+        window.toasts.dismiss_all()
+        settle(0.5)
         picture(window, SHOTS / f"8-library-{theme}.png")
     settings.set_string("appearance", "light")
 
