@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
@@ -23,7 +24,9 @@ class Window(Adw.ApplicationWindow):
     header = Gtk.Template.Child()
     heading = Gtk.Template.Child()
     banner = Gtk.Template.Child()
+    desk = Gtk.Template.Child()
     scroller = Gtk.Template.Child()
+    preview_place = Gtk.Template.Child()
     find_place = Gtk.Template.Child()
     footer = Gtk.Template.Child()
     status = Gtk.Template.Child()
@@ -49,7 +52,7 @@ class Window(Adw.ApplicationWindow):
         self.session.connect("status", lambda _: self._show_status())
         self.session.connect("conflict", lambda _: self._ask_about_conflict())
         self.session.connect("message", lambda _, text: self.toast(text))
-        self.page.connect("edited", lambda _: self._count_soon())
+        self.page.connect("edited", lambda _: self._on_edited())
         self.page.connect("typed", lambda _: self._quieten(True))
         self.sidebar = Sidebar(settings, self)
         self.sidebar_place.set_content(self.sidebar)
@@ -57,6 +60,15 @@ class Window(Adw.ApplicationWindow):
         self.sidebar.connect("done", lambda _: self._leave_library())
         self.split.set_show_sidebar(settings.get_boolean("show-library"))
         self._opened_to_search = False
+        self.preview = None  # made on first use, as it takes a moment to start
+        self._narrow = False
+        self._previewing = self._following = 0
+        self._preview_time = 0.0  # how long the last drawing took
+        narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 680px"))
+        narrow.connect("apply", lambda _: self._set_narrow(True))
+        narrow.connect("unapply", lambda _: self._set_narrow(False))
+        self.desk.add_breakpoint(narrow)
+        self.scroller.get_vadjustment().connect("value-changed", lambda _: self._follow_soon())
         self._counting = 0
         self._pointer = None
         motion = Gtk.EventControllerMotion(propagation_phase=Gtk.PropagationPhase.CAPTURE)
@@ -88,6 +100,8 @@ class Window(Adw.ApplicationWindow):
                 ("smaller", lambda: self._resize(-1), ["<Control>minus", "<Control>KP_Subtract"]),
                 ("normal-size", lambda: self.settings.set_int("text-size", DEFAULT_SIZE),
                  ["<Control>0", "<Control>KP_0"]),
+                ("export-pdf", lambda: self._export("pdf"), ["<Control><Shift>e"]),
+                ("export-html", lambda: self._export("html"), []),
                 ("full-screen", self._full_screen, ["F11"]),
                 ("versions", self._show_versions, []),
                 ("preferences", lambda: Preferences(self.settings).present(self), ["<Control>comma"]),
@@ -96,6 +110,10 @@ class Window(Adw.ApplicationWindow):
             action.connect("activate", lambda _a, _v, run=handler: run())
             self.add_action(action)
             app.set_accels_for_action(f"win.{name}", keys)
+        self._preview_action = Gio.SimpleAction.new_stateful("preview", None, GLib.Variant("b", False))
+        self._preview_action.connect("change-state", lambda _, value: self.show_preview(value.unpack()))
+        self.add_action(self._preview_action)
+        app.set_accels_for_action("win.preview", ["<Control>r"])
         for key, keys in (("focus-mode", []), ("typewriter", ["<Control>t"]), ("library-sort", [])):
             self.add_action(self.settings.create_action(key))
             app.set_accels_for_action(f"win.{key}", keys)
@@ -143,6 +161,100 @@ class Window(Adw.ApplicationWindow):
     def _new(self):
         if self._leave():
             self.session.new()
+
+    # Preview and export
+
+    def show_preview(self, shown: bool):
+        self._preview_action.set_state(GLib.Variant("b", shown))
+        if shown and self.preview is None:
+            from .preview.view import Preview
+            self.preview = Preview()
+            self.preview.connect("open-page", lambda _, path: self.open_path(Path(path)))
+            self.preview.connect("open-link", lambda _, address: Gtk.UriLauncher(uri=address).launch(
+                self, None, None))
+            self.preview_place.set_child(self.preview)
+        self.preview_place.set_visible(shown)
+        self._arrange()
+        if shown:
+            self._update_preview()
+            self._follow_soon()
+
+    def _set_narrow(self, narrow: bool):
+        self._narrow = narrow
+        self._arrange()
+
+    def _arrange(self):
+        """Side by side when there is room, otherwise one at a time."""
+        shown = self.preview_place.get_visible()
+        self.scroller.set_visible(not (shown and self._narrow))
+        if not shown:
+            self.page.grab_focus()
+
+    def _around(self) -> tuple[Path, list[Path]]:
+        return self.session.path.parent, self.sidebar.folders
+
+    def _update_preview(self):
+        if self._previewing:
+            GLib.source_remove(self._previewing)
+            self._previewing = 0
+        if self.preview_place.get_visible():
+            start = time.monotonic()
+            self.preview.show_text(self.page.text, *self._around())
+            self._preview_time = time.monotonic() - start
+        return GLib.SOURCE_REMOVE
+
+    def _follow_soon(self):
+        if not self._following and self.preview_place.get_visible():
+            self._following = GLib.timeout_add(16, self._follow)
+
+    def _follow(self):
+        self._following = 0
+        if self.preview_place.get_visible():
+            adjustment = self.scroller.get_vadjustment()
+            value, size = adjustment.get_value(), adjustment.get_page_size()
+            edge = 0
+            if not self.page.typewriter:  # which has empty space at both ends
+                edge = -1 if value < 1 else 1 if value >= adjustment.get_upper() - size - 1 else 0
+            # The place to line up moves down from the top as scrolling begins.
+            share = min(0.3, value / max(1, size))
+            self.preview.follow(self.page.line_at(share), share, edge)
+        return GLib.SOURCE_REMOVE
+
+    def _export(self, kind: str):
+        def chosen(dialog, result):
+            try:
+                file = dialog.save_finish(result)
+            except GLib.Error:
+                return  # cancelled
+            if file.get_path():
+                self.export_to(Path(file.get_path()), kind)
+            else:
+                self.toast("Choose a folder on this computer")
+        name = Path(files.suggest_name(self.page.text) if self.session.is_draft else self.session.path.name).stem
+        dialog = Gtk.FileDialog(title=f"Export as {kind.upper()}", initial_name=f"{name}.{kind}")
+        folder = next(iter(self.sidebar.folders), None) if self.session.is_draft else self.session.path.parent
+        if folder and folder.is_dir():
+            dialog.set_initial_folder(Gio.File.new_for_path(str(folder)))
+        dialog.save(self, None, chosen)
+
+    def export_to(self, path: Path, kind: str, done=lambda: None):
+        from .preview.render import export
+        from .preview.view import make_pdf
+        html = export(self.page.text, path.stem, *self._around())
+
+        def write(data, error=""):
+            try:
+                if error:
+                    raise files.FileError(f"Could not make the PDF: {error}")
+                files.save(path, data, files.stamp(path))
+                self.toast(f"Exported “{path.name}”")
+            except files.FileError as problem:
+                self.toast(str(problem))
+            done()
+        if kind == "pdf":
+            make_pdf(html, write)
+        else:
+            write(html.encode())
 
     # The library
 
@@ -273,6 +385,8 @@ class Window(Adw.ApplicationWindow):
         self.banner.set_revealed(bool(session.locked))
         self._show_count()
         self._show_status()
+        if self.preview_place.get_visible():
+            self._update_preview()
 
     def _ask_about_conflict(self):
         dialog = Adw.AlertDialog(
@@ -312,6 +426,16 @@ class Window(Adw.ApplicationWindow):
                 self.sidebar.refresh()
             else:
                 self.session.flush()
+
+    def _on_edited(self):
+        if self.preview_place.get_visible():
+            # A long page takes a moment to draw, so that waits for a pause in the typing.
+            if self._previewing and self._preview_time > 0.02:
+                GLib.source_remove(self._previewing)
+                self._previewing = 0
+            if not self._previewing:
+                self._previewing = GLib.timeout_add(500 if self._preview_time > 0.02 else 150, self._update_preview)
+        self._count_soon()
 
     def _count_soon(self):
         if not self._counting:

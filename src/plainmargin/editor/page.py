@@ -102,6 +102,14 @@ class Page(GtkSource.View):
         self.buffer.place_cursor(self.buffer.get_iter_at_offset(cursor))
         self._settle()
 
+    def line_at(self, share: float) -> float:
+        """Which line is some way down the window, with a fraction for the place in it."""
+        view = self.get_visible_rect()
+        place = view.y + view.height * share
+        start = self.get_line_at_y(int(place))[0]
+        top, height = self.get_line_yrange(start)
+        return start.get_line() + max(0.0, min(1.0, (place - top) / max(1, height)))
+
     def reveal(self, start: int, end: int):
         """Select a place in the text and bring it into view."""
         at = self.buffer.get_iter_at_offset

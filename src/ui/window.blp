@@ -56,6 +56,13 @@ template $PlainmarginWindow: Adw.ApplicationWindow {
             menu-model: main_menu;
             primary: true;
           }
+
+          [end]
+          Gtk.ToggleButton preview_button {
+            icon-name: "view-dual-symbolic";
+            tooltip-text: "Preview";
+            action-name: "win.preview";
+          }
         }
 
         [top]
@@ -64,10 +71,24 @@ template $PlainmarginWindow: Adw.ApplicationWindow {
         content: Gtk.Box {
           orientation: vertical;
 
-          Gtk.ScrolledWindow scroller {
-            hscrollbar-policy: never;
+          Adw.BreakpointBin desk {
+            width-request: 200;
+            height-request: 100;
             vexpand: true;
-            styles ["desk"]
+
+            child: Gtk.Box {
+              homogeneous: true;
+
+              Gtk.ScrolledWindow scroller {
+                hscrollbar-policy: never;
+                hexpand: true;
+                styles ["desk"]
+              }
+
+              Adw.Bin preview_place {
+                visible: false;
+              }
+            };
           }
 
           Gtk.Box find_place {
@@ -106,6 +127,10 @@ menu main_menu {
     item ("Earlier Versions", "win.versions")
   }
   section {
+    item ("Export as PDF…", "win.export-pdf")
+    item ("Export as HTML…", "win.export-html")
+  }
+  section {
     submenu {
       label: "Focus Mode";
       item { label: "Off"; action: "win.focus-mode"; target: "off"; }
@@ -113,6 +138,7 @@ menu main_menu {
       item { label: "Paragraph"; action: "win.focus-mode"; target: "paragraph"; }
     }
     item ("Typewriter Scrolling", "win.typewriter")
+    item ("Preview", "win.preview")
     item ("Full Screen", "win.full-screen")
   }
   section {
