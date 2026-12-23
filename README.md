@@ -6,8 +6,6 @@ A quiet place to write in Markdown on Linux.
 
 Plainmargin shows what you wrote and little else. A thin margin beside the text names titles, lists and quotes as you go, and Focus Mode keeps one sentence or paragraph bright while the rest fades.
 
-> **Early version.** Everything below works, but it has not been released yet.
-
 ![The page with the library open. Titles, quotes and lists are named in the margin.](docs/library.png)
 
 | Focus Mode | Preview |
@@ -24,6 +22,16 @@ Plainmargin shows what you wrote and little else. A thin margin beside the text 
 - Lists the folders you choose in a sidebar, and searches names, headings and text in all of them at once.
 - Shows a preview beside the page that scrolls along with it, and exports to PDF or a single HTML file.
 - Has no accounts and no tracking, and makes no network requests. Pictures on the web are not loaded, so opening a page never tells anyone that you did.
+
+## Install it on Fedora 45
+
+```
+sudo dnf install https://github.com/retro-specced/plainmargin/releases/download/v0.1.0/plainmargin-0.1.0-1.fc45.noarch.rpm
+```
+
+Plainmargin will then be in your app menu. It does not update by itself, so look at the [releases](https://github.com/retro-specced/plainmargin/releases) for new versions. To remove it, run `sudo dnf remove plainmargin`. Your writing stays where it is.
+
+The package is not signed. Each release lists its SHA-256 checksum, if you want to check the download.
 
 ## Run it from source on Fedora
 

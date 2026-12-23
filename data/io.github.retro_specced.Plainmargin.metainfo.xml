@@ -12,9 +12,25 @@
     <p>Plainmargin is a writing app for plain text and Markdown. The page shows what you wrote and little else, with a margin that names titles, lists and quotes as you go. Focus Mode keeps one sentence or paragraph bright and fades the rest.</p>
   </description>
   <launchable type="desktop-id">io.github.retro_specced.Plainmargin.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/retro-specced/plainmargin/v0.1.0/docs/library.png</image>
+      <caption>The page beside the library</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/retro-specced/plainmargin/v0.1.0/docs/focus.png</image>
+      <caption>Focus Mode keeps one sentence bright</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/retro-specced/plainmargin/v0.1.0/docs/preview.png</image>
+      <caption>The preview scrolls with the page</caption>
+    </screenshot>
+  </screenshots>
   <url type="homepage">https://github.com/retro-specced/plainmargin</url>
+  <url type="bugtracker">https://github.com/retro-specced/plainmargin/issues</url>
+  <url type="vcs-browser">https://github.com/retro-specced/plainmargin</url>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="0.1.0" date="2026-12-23"/>
+    <release version="0.1.0" date="2026-12-24"/>
   </releases>
 </component>

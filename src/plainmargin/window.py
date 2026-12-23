@@ -499,4 +499,5 @@ class Window(Adw.ApplicationWindow):
         Adw.AboutDialog(application_name="Plainmargin", application_icon=APP_ID, version=VERSION,
                         comments="A quiet place to write in Markdown.",
                         license_type=Gtk.License.GPL_3_0,
-                        website="https://github.com/retro-specced/plainmargin").present(self)
+                        website="https://github.com/retro-specced/plainmargin",
+                        issue_url="https://github.com/retro-specced/plainmargin/issues").present(self)

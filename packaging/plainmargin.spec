@@ -63,5 +63,5 @@ you go. Focus Mode keeps one sentence or paragraph bright and fades the rest.
 %{_datadir}/icons/hicolor/*/apps/io.github.retro_specced.Plainmargin*.svg
 
 %changelog
-* Wed Dec 23 2026 Gerald Castillo - 0.1.0-1
+* Thu Dec 24 2026 Gerald Castillo - 0.1.0-1
 - First version
