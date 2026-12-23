@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="io.github.retro_specced.Plainmargin" path="/io/github/retro_specced/Plainmargin/">
+    <key name="window-width" type="i"><default>1000</default></key>
+    <key name="window-height" type="i"><default>740</default></key>
+    <key name="window-maximized" type="b"><default>false</default></key>
+    <key name="appearance" type="s">
+      <choices><choice value="system"/><choice value="light"/><choice value="dark"/></choices>
+      <default>'system'</default>
+    </key>
+    <key name="text-size" type="i"><range min="12" max="32"/><default>17</default></key>
+    <key name="line-width" type="i"><range min="40" max="100"/><default>64</default></key>
+    <key name="margin-labels" type="b"><default>true</default></key>
+    <key name="focus-mode" type="s">
+      <choices><choice value="off"/><choice value="sentence"/><choice value="paragraph"/></choices>
+      <default>'off'</default>
+    </key>
+    <key name="last-focus-mode" type="s">
+      <choices><choice value="sentence"/><choice value="paragraph"/></choices>
+      <default>'sentence'</default>
+    </key>
+    <key name="typewriter" type="b"><default>false</default></key>
+    <key name="last-file" type="s"><default>''</default></key>
+    <key name="last-position" type="i"><default>0</default></key>
+  </schema>
+</schemalist>

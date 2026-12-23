@@ -1,0 +1,42 @@
+using Gtk 4.0;
+using Adw 1;
+
+Adw.ShortcutsDialog shortcuts_dialog {
+  Adw.ShortcutsSection {
+    title: "Documents";
+    Adw.ShortcutsItem { title: "New"; accelerator: "<Control>n"; }
+    Adw.ShortcutsItem { title: "Open"; accelerator: "<Control>o"; }
+    Adw.ShortcutsItem { title: "Save"; accelerator: "<Control>s"; }
+    Adw.ShortcutsItem { title: "Save as"; accelerator: "<Control><Shift>s"; }
+  }
+  Adw.ShortcutsSection {
+    title: "Writing";
+    Adw.ShortcutsItem { title: "Bold"; accelerator: "<Control>b"; }
+    Adw.ShortcutsItem { title: "Italic"; accelerator: "<Control>i"; }
+    Adw.ShortcutsItem { title: "Link"; accelerator: "<Control>k"; }
+    Adw.ShortcutsItem { title: "Move a list item in or out"; accelerator: "Tab <Shift>Tab"; }
+    Adw.ShortcutsItem { title: "Undo"; accelerator: "<Control>z"; }
+    Adw.ShortcutsItem { title: "Redo"; accelerator: "<Control><Shift>z"; }
+  }
+  Adw.ShortcutsSection {
+    title: "Finding";
+    Adw.ShortcutsItem { title: "Find"; accelerator: "<Control>f"; }
+    Adw.ShortcutsItem { title: "Find and replace"; accelerator: "<Control>h"; }
+    Adw.ShortcutsItem { title: "Next match"; accelerator: "<Control>g"; }
+    Adw.ShortcutsItem { title: "Previous match"; accelerator: "<Control><Shift>g"; }
+  }
+  Adw.ShortcutsSection {
+    title: "View";
+    Adw.ShortcutsItem { title: "Focus Mode"; accelerator: "<Control>d"; }
+    Adw.ShortcutsItem { title: "Typewriter scrolling"; accelerator: "<Control>t"; }
+    Adw.ShortcutsItem { title: "Full screen"; accelerator: "F11"; }
+    Adw.ShortcutsItem { title: "Larger or smaller text"; accelerator: "<Control>plus <Control>minus"; }
+    Adw.ShortcutsItem { title: "Normal text size"; accelerator: "<Control>0"; }
+  }
+  Adw.ShortcutsSection {
+    title: "App";
+    Adw.ShortcutsItem { title: "Preferences"; accelerator: "<Control>comma"; }
+    Adw.ShortcutsItem { title: "Keyboard shortcuts"; accelerator: "<Control>question"; }
+    Adw.ShortcutsItem { title: "Quit"; accelerator: "<Control>q"; }
+  }
+}

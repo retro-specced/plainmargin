@@ -1,0 +1,42 @@
+# Plainmargin
+
+A quiet place to write in Markdown on Linux.
+
+Plainmargin shows what you wrote and little else. A thin margin beside the text names titles, lists and quotes as you go, and Focus Mode keeps one sentence or paragraph bright while the rest fades.
+
+> **Early version.** Writing, Focus Mode and autosave work. The file library, quick search, preview and export are still to come.
+
+## What it does
+
+- Styles Markdown as you type and saves exactly the characters you wrote.
+- Focus Mode by sentence or paragraph, with typewriter scrolling if you like it.
+- Saves by itself. Pages you haven't named yet are kept as drafts, and the last page you had open comes back next time.
+- Keeps a copy of each file as it was before your changes, for 30 days, under **Earlier Versions** in the menu.
+- Notices when another program changes the open file, and never overwrites that version without asking.
+- Has no accounts, no tracking and no network access.
+
+## Run it from source on Fedora
+
+```
+sudo dnf install meson blueprint-compiler gtk4-devel libadwaita-devel gtksourceview5 \
+  python3-gobject python3-markdown-it-py python3-mdit-py-plugins \
+  ibm-plex-mono-fonts ibm-plex-sans-fonts
+./run
+```
+
+This builds into the project folder and installs nothing else.
+
+## Tests
+
+```
+pytest
+./run --build-only
+tests/ui/run.sh python3 "$PWD/tests/ui/widgets.py"
+tests/ui/run.sh python3 "$PWD/tests/ui/app.py" /tmp/plainmargin-pictures
+```
+
+The interface tests need `kwin_wayland` and run on a hidden display with their own data.
+
+## Licence
+
+GPL-3.0-or-later. The page is set in IBM Plex, which is installed as a separate package.

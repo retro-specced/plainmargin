@@ -1,0 +1,40 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $PlainmarginPreferences: Adw.PreferencesDialog {
+  Adw.PreferencesPage {
+    Adw.PreferencesGroup {
+      title: "Page";
+
+      Adw.ComboRow appearance {
+        title: "Appearance";
+        model: Gtk.StringList { strings ["Follow System", "Light", "Dark"] };
+      }
+
+      Adw.SpinRow text_size {
+        title: "Text Size";
+        adjustment: Gtk.Adjustment { lower: 12; upper: 32; step-increment: 1; };
+      }
+
+      Adw.SpinRow line_width {
+        title: "Line Width";
+        subtitle: "Characters";
+        adjustment: Gtk.Adjustment { lower: 40; upper: 100; step-increment: 4; };
+      }
+
+      Adw.SwitchRow margin_labels {
+        title: "Margin Labels";
+        subtitle: "Name titles, lists, quotes and other parts beside the text";
+      }
+    }
+
+    Adw.PreferencesGroup {
+      title: "Writing";
+
+      Adw.SwitchRow typewriter {
+        title: "Typewriter Scrolling";
+        subtitle: "Keep the line you are writing in the middle of the window";
+      }
+    }
+  }
+}

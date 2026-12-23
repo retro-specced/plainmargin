@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Only lends its colour to search matches. The page has its own styles. -->
+<style-scheme id="plainmargin-match-light" name="Plainmargin matches, light" version="1.0">
+  <style name="search-match" background="#ffe08a" foreground="#1b1b1f"/>
+</style-scheme>

@@ -1,0 +1,83 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $PlainmarginWindow: Adw.ApplicationWindow {
+  title: "Plainmargin";
+  width-request: 360;
+  height-request: 300;
+
+  content: Adw.ToastOverlay toasts {
+    child: Adw.ToolbarView {
+      [top]
+      Adw.HeaderBar header {
+        title-widget: Adw.WindowTitle heading {};
+
+        [end]
+        Gtk.MenuButton {
+          icon-name: "open-menu-symbolic";
+          tooltip-text: "Main Menu";
+          menu-model: main_menu;
+          primary: true;
+        }
+      }
+
+      [top]
+      Adw.Banner banner {}
+
+      content: Gtk.Box {
+        orientation: vertical;
+
+        Gtk.ScrolledWindow scroller {
+          hscrollbar-policy: never;
+          vexpand: true;
+          styles ["desk"]
+        }
+
+        Gtk.Box find_place {
+          halign: center;
+        }
+
+        Gtk.CenterBox footer {
+          styles ["footer"]
+
+          start-widget: Gtk.Label status {
+            ellipsize: end;
+            xalign: 0;
+            styles ["status"]
+          };
+
+          end-widget: Gtk.Label count {
+            styles ["numeric"]
+          };
+        }
+      };
+    };
+  };
+}
+
+menu main_menu {
+  section {
+    item ("New", "win.new")
+    item ("Open…", "win.open")
+    item ("Save As…", "win.save-as")
+    item ("Earlier Versions", "win.versions")
+  }
+  section {
+    submenu {
+      label: "Focus Mode";
+      item { label: "Off"; action: "win.focus-mode"; target: "off"; }
+      item { label: "Sentence"; action: "win.focus-mode"; target: "sentence"; }
+      item { label: "Paragraph"; action: "win.focus-mode"; target: "paragraph"; }
+    }
+    item ("Typewriter Scrolling", "win.typewriter")
+    item ("Full Screen", "win.full-screen")
+  }
+  section {
+    item ("Find and Replace…", "win.replace")
+  }
+  section {
+    item ("Preferences", "win.preferences")
+    item ("Keyboard Shortcuts", "app.shortcuts")
+    item ("About Plainmargin", "win.about")
+  }
+}

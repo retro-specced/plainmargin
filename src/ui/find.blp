@@ -1,0 +1,67 @@
+using Gtk 4.0;
+
+template $PlainmarginFindBar: Gtk.Revealer {
+  transition-type: slide_up;
+
+  child: Gtk.Box {
+    orientation: vertical;
+    spacing: 6;
+    styles ["find-bar"]
+
+    Gtk.Box {
+      spacing: 6;
+
+      Gtk.SearchEntry entry {
+        placeholder-text: "Find";
+        hexpand: true;
+        width-chars: 26;
+      }
+
+      Gtk.Label found {
+        width-chars: 9;
+        styles ["dimmed", "numeric"]
+      }
+
+      Gtk.Button {
+        icon-name: "go-up-symbolic";
+        tooltip-text: "Previous Match";
+        clicked => $on_previous();
+        styles ["flat"]
+      }
+
+      Gtk.Button {
+        icon-name: "go-down-symbolic";
+        tooltip-text: "Next Match";
+        clicked => $on_next();
+        styles ["flat"]
+      }
+
+      Gtk.Button {
+        icon-name: "window-close-symbolic";
+        tooltip-text: "Close";
+        clicked => $on_close();
+        styles ["flat"]
+      }
+    }
+
+    Gtk.Box replace_row {
+      spacing: 6;
+      visible: false;
+
+      Gtk.Entry replacement {
+        placeholder-text: "Replace with";
+        hexpand: true;
+      }
+
+      Gtk.Button {
+        label: "Replace";
+        clicked => $on_replace();
+      }
+
+      Gtk.Button {
+        label: "Replace All";
+        clicked => $on_replace_all();
+      }
+    }
+  };
+}

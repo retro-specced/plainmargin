@@ -1,0 +1,37 @@
+:root {
+  --accent-bg-color: #c81e2d; --accent-fg-color: #ffffff; --accent-color: #c81e2d;
+  --window-bg-color: #ffffff; --window-fg-color: #1b1b1f;
+  --view-bg-color: #ffffff; --view-fg-color: #1b1b1f;
+  --headerbar-bg-color: #ffffff; --headerbar-fg-color: #1b1b1f;
+  --sidebar-bg-color: #f3f3f5; --sidebar-fg-color: #1b1b1f;
+}
+
+textview.page { font-family: "IBM Plex Mono", monospace; line-height: 1.27; caret-color: var(--accent-color); }
+textview.page, textview.page text { background: none; color: var(--view-fg-color); }
+textview.page text selection { background-color: alpha(var(--accent-bg-color), 0.2); color: inherit; }
+
+headerbar, .footer { transition: opacity 250ms ease; }
+headerbar.quiet { opacity: 0; }
+.footer { padding: 6px 22px 10px; font-size: 0.9em; color: #66666f; }
+.footer .status { transition: opacity 250ms ease; }
+.footer.quiet .status { opacity: 0; }
+
+/* Text fades out under the title bar instead of meeting a line. */
+scrolledwindow.desk > undershoot.top { box-shadow: none; background: linear-gradient(to bottom, var(--view-bg-color), transparent 28px); }
+scrolledwindow.desk > undershoot.bottom { box-shadow: none; background: linear-gradient(to top, var(--view-bg-color), transparent 28px); }
+
+.find-bar { margin: 6px 12px; padding: 8px; border-radius: 12px; background: var(--popover-bg-color);
+  box-shadow: 0 0 0 1px var(--border-color), 0 2px 10px alpha(black, 0.12); }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent-bg-color: #d8414e; --accent-color: #ff6670;
+    --window-bg-color: #17171a; --window-fg-color: #e8e6e3;
+    --view-bg-color: #17171a; --view-fg-color: #e8e6e3;
+    --headerbar-bg-color: #17171a; --headerbar-fg-color: #e8e6e3;
+    --sidebar-bg-color: #202024; --sidebar-fg-color: #e8e6e3;
+  }
+
+  textview.page text selection { background-color: alpha(var(--accent-bg-color), 0.45); }
+  .footer { color: #a0a0aa; }
+}

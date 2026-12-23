@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Plainmargin
+GenericName=Text Editor
+Comment=A quiet place to write in Markdown
+Exec=plainmargin %f
+Icon=io.github.retro_specced.Plainmargin
+Terminal=false
+StartupNotify=true
+Categories=Office;WordProcessor;TextEditor;
+MimeType=text/markdown;text/plain;
+Keywords=writing;markdown;text;focus;notes;
