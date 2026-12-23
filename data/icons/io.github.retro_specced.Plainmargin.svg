@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><rect x="10" y="6" width="108" height="116" rx="22" fill="#c9c9d0"/><rect x="10" y="4" width="108" height="112" rx="22" fill="#fff"/><path fill="#c81e2d" d="M40 4h6v112h-6z"/><rect x="58" y="34" width="42" height="10" rx="2" fill="#1b1b1f"/><rect x="58" y="57" width="28" height="10" rx="2" fill="#1b1b1f"/><path fill="#c81e2d" d="M92 50h7v24h-7z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 22 22">
+  <!-- Drawn on a 22 x 22 grid so the edges stay sharp in a taskbar. -->
+  <defs>
+    <linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9e9ee"/></linearGradient>
+    <linearGradient id="m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dc2a3a"/><stop offset="1" stop-color="#b91526"/></linearGradient>
+  </defs>
+  <rect width="22" height="22" rx="5" fill="#c3c3cb"/>
+  <rect x="0.2" y="0.2" width="21.6" height="21.6" rx="4.8" fill="url(#p)"/>
+  <rect x="5" width="3" height="22" fill="url(#m)"/>
+  <path d="M8 4h5a5 5 0 0 1 0 10H8v-3h5a2 2 0 0 0 0-4H8z" fill="#1b1b1f"/>
+</svg>
